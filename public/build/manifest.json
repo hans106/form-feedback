@@ -36,6 +36,12 @@
     "src": "resources/css/app.css",
     "isEntry": true
   },
+  "resources/js/account.js": {
+    "file": "assets/account-DXOQHOVX.js",
+    "name": "account",
+    "src": "resources/js/account.js",
+    "isEntry": true
+  },
   "resources/js/app.js": {
     "file": "assets/app-BvRk9kiK.js",
     "name": "app",
