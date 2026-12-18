@@ -8,6 +8,7 @@ use App\Models\Feedback;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class FeedbackController extends Controller
 {
@@ -28,8 +29,13 @@ class FeedbackController extends Controller
 
         $feedbackCreate = Feedback::create($feedback);
 
-        Mail::to($feedbackCreate->email)
-            ->send(new FeedbackReceived($feedback));
+        // Feedback sudah tersimpan, jadi email yang gagal cukup dicatat di log.
+        try {
+            Mail::to($feedbackCreate->email)
+                ->send(new FeedbackReceived($feedback));
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+        }
 
         return to_route('feedback.create')->with('success', 'Terima kasih—masukanmu sudah terkirim.');
     }

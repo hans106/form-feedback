@@ -2,7 +2,9 @@
 
 use App\Mail\FeedbackReceived;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 uses(RefreshDatabase::class);
 
@@ -52,6 +54,26 @@ it('emails valid feedback to the person who submitted it', function () {
         return $mail->hasTo('ayu@example.com')
             && $mail->feedback['name'] === 'Ayu Pratama';
     });
+});
+
+it('still saves feedback when the mail server rejects the email', function () {
+    Exceptions::fake();
+    Mail::shouldReceive('to->send')->once()->andThrow(new TransportException('550 Sending disabled'));
+
+    $response = $this->post(route('feedback.store'), [
+        'name' => 'Ayu Pratama',
+        'email' => 'ayu@example.com',
+        'category' => 'idea',
+        'sentiment' => 'great',
+        'message' => 'Saya suka alur yang sederhana ini.',
+    ]);
+
+    $response->assertRedirect(route('feedback.create'))
+        ->assertSessionHas('success', 'Terima kasih—masukanmu sudah terkirim.');
+
+    $this->assertDatabaseCount('feedback', 1);
+
+    Exceptions::assertReported(TransportException::class);
 });
 
 it('does not send incomplete feedback', function () {
