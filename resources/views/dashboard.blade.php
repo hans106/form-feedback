@@ -30,6 +30,9 @@
                     <time data-field="created_at"></time>
                 </div>
                 <p data-field="message"></p>
+                <a class="feedback-image" data-image-link target="_blank" rel="noopener" hidden>
+                    <img alt="Lampiran gambar, buka ukuran penuh" loading="lazy">
+                </a>
                 <div class="feedback-tags">
                     <span data-field="category"></span>
                     <span data-field="sentiment"></span>

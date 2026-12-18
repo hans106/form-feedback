@@ -92,7 +92,7 @@
                     </div>
                 </div>
 
-                <form class="submission-form" method="POST" action="{{ route('feedback.store') }}">
+                <form class="submission-form" method="POST" action="{{ route('feedback.store') }}" enctype="multipart/form-data">
                     @csrf
 
                     <div class="form-row">
@@ -152,6 +152,15 @@
                         <textarea id="message" name="message" placeholder="Apa yang berjalan baik, atau apa yang sebaiknya kami perbaiki?" minlength="15" maxlength="3000" required @if ($errors->has('message')) aria-invalid="true" aria-describedby="message-error" @endif>{{ old('message') }}</textarea>
                         @error('message')
                             <span class="field-error" id="message-error">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="field">
+                        <label for="image">Lampirkan gambar (opsional)</label>
+                        <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="image-hint @error('image') image-error @enderror" @error('image') aria-invalid="true" @enderror>
+                        <span class="field-hint" id="image-hint">JPG, PNG, atau WebP. Maksimal 2 MB.</span>
+                        @error('image')
+                            <span class="field-error" id="image-error">{{ $message }}</span>
                         @enderror
                     </div>
 

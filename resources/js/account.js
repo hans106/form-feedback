@@ -80,7 +80,9 @@ async function register({ name, email, password }, form) {
 const categories = { question: 'Masukan umum', bug: 'Laporan kendala', idea: 'Ide fitur' };
 const sentiments = { great: 'Menyenangkan', okay: 'Biasa saja', rough: 'Perlu dibenahi' };
 const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+const imageUrls = new Map();
 let shownIds = null;
+let latestLoad = 0;
 
 function renderFeedback(items, total) {
     const rows = items.map((item) => {
@@ -95,6 +97,15 @@ function renderFeedback(items, total) {
         row.querySelectorAll('[data-field]').forEach((element) => {
             element.textContent = values[element.dataset.field];
         });
+
+        const imageUrl = imageUrls.get(item.image_path);
+        if (imageUrl) {
+            const link = row.querySelector('[data-image-link]');
+            link.href = imageUrl;
+            link.querySelector('img').src = imageUrl;
+            link.hidden = false;
+        }
+
         row.classList.toggle('is-new', shownIds !== null && !shownIds.has(item.id));
 
         return row;
@@ -106,15 +117,35 @@ function renderFeedback(items, total) {
     shownIds = new Set(items.map((item) => item.id));
 }
 
+// Bucket-nya private, jadi tiap gambar butuh link sementara (berlaku 1 hari).
+async function loadImageUrls(items) {
+    const paths = items.map((item) => item.image_path).filter((path) => path && !imageUrls.has(path));
+
+    if (paths.length === 0) {
+        return;
+    }
+
+    const { data } = await supabase.storage.from('feedback-images').createSignedUrls(paths, 86400);
+    data?.forEach(({ path, signedUrl }) => signedUrl && imageUrls.set(path, signedUrl));
+}
+
 async function loadFeedback() {
+    const currentLoad = ++latestLoad;
     const { data, count, error } = await supabase
         .from('feedback')
-        .select('id, name, category, sentiment, message, created_at', { count: 'exact' })
+        .select('id, name, category, sentiment, message, image_path, created_at', { count: 'exact' })
         .order('id', { ascending: false })
         .limit(100);
 
     if (error) {
         return showAlert(`Feedback gagal dimuat: ${error.message}`);
+    }
+
+    await loadImageUrls(data);
+
+    // Ada pemuatan yang lebih baru, jadi hasil ini sudah basi.
+    if (currentLoad !== latestLoad) {
+        return;
     }
 
     find('[data-alert]').hidden = true;

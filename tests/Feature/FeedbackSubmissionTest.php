@@ -4,6 +4,7 @@ use App\Mail\FeedbackReceived;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -113,6 +114,80 @@ it('keeps the input and shows an error when Supabase cannot save the feedback', 
     Mail::assertNothingSent();
     Exceptions::assertReported(RequestException::class);
 });
+
+it('uploads an attached image and links it to the feedback', function () {
+    Mail::fake();
+    Http::fake(['project.supabase.test/storage/v1/object/feedback-images/*' => Http::response(['Key' => 'saved'])]);
+    $image = UploadedFile::fake()->create('layar.png', 10, 'image/png');
+
+    $response = $this->post(route('feedback.store'), [
+        'name' => 'Ayu Pratama',
+        'email' => 'ayu@example.com',
+        'category' => 'bug',
+        'sentiment' => 'rough',
+        'message' => 'Tombol kirim tidak bisa diklik.',
+        'image' => $image,
+    ]);
+
+    $response->assertRedirect(route('feedback.create'))
+        ->assertSessionHas('success');
+
+    [$upload, $insert] = Http::recorded()->map(fn (array $pair): Request => $pair[0])->all();
+    $imagePath = $insert->data()['image_path'];
+
+    expect($imagePath)->toMatch('/^[0-9a-f-]{36}\.png$/')
+        ->and($upload->url())->toEndWith("/storage/v1/object/feedback-images/{$imagePath}")
+        ->and($upload->body())->toBe($image->getContent())
+        ->and($upload->hasHeader('Content-Type', 'image/png'))->toBeTrue()
+        ->and($upload->hasHeader('apikey', 'publishable-key'))->toBeTrue();
+});
+
+it('does not save feedback when the image upload fails', function () {
+    Exceptions::fake();
+    Mail::fake();
+    Http::fake(['project.supabase.test/storage/*' => Http::response(status: 503)]);
+
+    $response = $this->from(route('feedback.create'))
+        ->post(route('feedback.store'), [
+            'name' => 'Ayu Pratama',
+            'email' => 'ayu@example.com',
+            'category' => 'bug',
+            'sentiment' => 'rough',
+            'message' => 'Tombol kirim tidak bisa diklik.',
+            'image' => UploadedFile::fake()->create('layar.png', 10, 'image/png'),
+        ]);
+
+    $response->assertRedirect(route('feedback.create'))
+        ->assertSessionHas('error');
+
+    Http::assertSentCount(1);
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/rest/v1/feedback'));
+    Mail::assertNothingSent();
+});
+
+it('rejects invalid attachments', function (Closure $makeFile, string $message) {
+    Mail::fake();
+
+    $response = $this->from(route('feedback.create'))
+        ->post(route('feedback.store'), [
+            'name' => 'Ayu Pratama',
+            'email' => 'ayu@example.com',
+            'category' => 'bug',
+            'sentiment' => 'rough',
+            'message' => 'Tombol kirim tidak bisa diklik.',
+            'image' => $makeFile(),
+        ]);
+
+    $response->assertRedirect(route('feedback.create'))
+        ->assertSessionHasErrors(['image' => $message]);
+
+    Http::assertNothingSent();
+    Mail::assertNothingSent();
+})->with([
+    'not an image' => [fn () => UploadedFile::fake()->create('tugas.pdf', 10, 'application/pdf'), 'File harus berupa gambar JPG, PNG, atau WebP.'],
+    'unsupported image type' => [fn () => UploadedFile::fake()->create('animasi.gif', 10, 'image/gif'), 'File harus berupa gambar JPG, PNG, atau WebP.'],
+    'larger than 2 MB' => [fn () => UploadedFile::fake()->create('besar.jpg', 2049, 'image/jpeg'), 'Ukuran gambar maksimal 2 MB.'],
+]);
 
 it('shows the account pages', function (string $routeName, string $text) {
     $this->get(route($routeName))

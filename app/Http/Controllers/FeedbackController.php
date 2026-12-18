@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreFeedbackRequest;
 use App\Mail\FeedbackReceived;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
@@ -30,14 +33,12 @@ class FeedbackController extends Controller
         ]);
 
         try {
-            Http::baseUrl(config('services.supabase.url'))
-                ->withHeaders([
-                    'apikey' => config('services.supabase.key'),
-                    'Prefer' => 'return=minimal',
-                ])
-                ->connectTimeout(3)
-                ->timeout(10)
-                ->post('/rest/v1/feedback', $feedback)
+            $image = $request->file('image');
+            $imagePath = $image ? ['image_path' => $this->uploadImage($image)] : [];
+
+            $this->supabase()
+                ->withHeader('Prefer', 'return=minimal')
+                ->post('/rest/v1/feedback', [...$feedback, ...$imagePath])
                 ->throw();
         } catch (ConnectionException|RequestException $exception) {
             report($exception);
@@ -56,5 +57,25 @@ class FeedbackController extends Controller
         }
 
         return to_route('feedback.create')->with('success', 'Terima kasih—masukanmu sudah terkirim.');
+    }
+
+    private function uploadImage(UploadedFile $image): string
+    {
+        $path = Str::uuid().'.'.$image->extension();
+
+        $this->supabase()
+            ->withBody($image->getContent(), $image->getMimeType())
+            ->post("/storage/v1/object/feedback-images/{$path}")
+            ->throw();
+
+        return $path;
+    }
+
+    private function supabase(): PendingRequest
+    {
+        return Http::baseUrl(config('services.supabase.url'))
+            ->withHeader('apikey', config('services.supabase.key'))
+            ->connectTimeout(3)
+            ->timeout(10);
     }
 }

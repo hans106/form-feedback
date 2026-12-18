@@ -27,6 +27,7 @@ class StoreFeedbackRequest extends FormRequest
             'category' => ['required', 'in:question,bug,idea'],
             'sentiment' => ['required', 'in:great,okay,rough'],
             'message' => ['required', 'string', 'min:15', 'max:3000'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 
@@ -46,6 +47,10 @@ class StoreFeedbackRequest extends FormRequest
             'message.required' => 'Ceritakan sedikit tentang masukanmu.',
             'message.min' => 'Ceritamu terlalu singkat. Tambahkan sedikit konteks, ya.',
             'message.max' => 'Ceritamu terlalu panjang. Maksimal 3.000 karakter.',
+            'image.image' => 'File harus berupa gambar JPG, PNG, atau WebP.',
+            'image.mimes' => 'File harus berupa gambar JPG, PNG, atau WebP.',
+            'image.max' => 'Ukuran gambar maksimal 2 MB.',
+            'image.uploaded' => 'Gambar gagal diunggah. Pastikan ukurannya maksimal 2 MB.',
         ];
     }
 }

@@ -37,11 +37,6 @@
     font-size: 13px;
 }
 
-.submit-button:disabled {
-    cursor: wait;
-    opacity: .6;
-}
-
 .account-switch {
     margin: 20px 0 0;
     color: #55655e;
@@ -176,6 +171,28 @@
     line-height: 1.6;
     overflow-wrap: anywhere;
     white-space: pre-line;
+}
+
+.feedback-image {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin-bottom: 14px;
+    border-radius: 10px;
+}
+
+.feedback-image:focus-visible {
+    outline: 3px solid rgb(82 124 85 / 35%);
+    outline-offset: 2px;
+}
+
+.feedback-image img {
+    display: block;
+    height: 160px;
+    max-width: 100%;
+    border: 1px solid #dce3d9;
+    border-radius: 10px;
+    object-fit: cover;
 }
 
 .feedback-tags {
