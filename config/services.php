@@ -35,6 +35,11 @@ return [
         ],
     ],
 
+    'supabase' => [
+        'url' => env('SUPABASE_URL'),
+        'key' => env('SUPABASE_KEY'),
+    ],
+
     'feedback' => [
         'to_address' => env('FEEDBACK_TO_EMAIL', 'hello@example.com'),
     ],

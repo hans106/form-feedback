@@ -19,7 +19,7 @@
                     <span class="brand-mark" aria-hidden="true">F</span>
                     <span>FORM FEEDBACK</span>
                 </a>
-                <span class="header-note">Setiap suara berarti</span>
+                <a class="header-note" href="{{ route('login') }}">Masuk ke dashboard</a>
             </header>
 
             <section class="feedback-intro" aria-labelledby="page-title">
@@ -69,6 +69,12 @@
                             <span class="success-note">Terima kasih sudah meluangkan waktu untuk berbagi.</span>
                         </div>
                         <span class="success-decoration" aria-hidden="true">✳</span>
+                    </div>
+                @endif
+
+                @if (session('error'))
+                    <div class="form-alert form-alert--error" role="alert">
+                        <p>{{ session('error') }}</p>
                     </div>
                 @endif
 
